@@ -73,6 +73,11 @@ function isValidArea(area: string): boolean {
   return (AREAS as readonly string[]).includes(area);
 }
 
+/** True only for a whole number of members from 1 to 20. */
+function isValidMembers(members: number): boolean {
+  return Number.isInteger(members) && members >= 1 && members <= 20;
+}
+
 /**
  * Makes a desk. With saved data (from getData), it continues from that data.
  * Each desk keeps its own data: two desks never share families, stock or slips.
@@ -105,6 +110,10 @@ export function createRationDesk(saved?: DeskData): RationDesk {
           ok: false,
           error: "Choose an area: Naya Nazimabad, Orangi, Korangi, Lyari or Malir.",
         };
+      }
+
+      if (!isValidMembers(input.members)) {
+        return { ok: false, error: "Enter the members as a whole number from 1 to 20." };
       }
 
       // Task 10 replaces this placeholder with the real status rule.
