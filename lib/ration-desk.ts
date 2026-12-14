@@ -78,6 +78,11 @@ function isValidMembers(members: number): boolean {
   return Number.isInteger(members) && members >= 1 && members <= 20;
 }
 
+/** True only for a whole number of rupees from 0 to 40,000. */
+function isValidIncome(income: number): boolean {
+  return Number.isInteger(income) && income >= 0 && income <= 40000;
+}
+
 /**
  * Makes a desk. With saved data (from getData), it continues from that data.
  * Each desk keeps its own data: two desks never share families, stock or slips.
@@ -114,6 +119,10 @@ export function createRationDesk(saved?: DeskData): RationDesk {
 
       if (!isValidMembers(input.members)) {
         return { ok: false, error: "Enter the members as a whole number from 1 to 20." };
+      }
+
+      if (!isValidIncome(input.income)) {
+        return { ok: false, error: "Enter the monthly income as a whole number from 0 to 40,000." };
       }
 
       // Task 10 replaces this placeholder with the real status rule.
