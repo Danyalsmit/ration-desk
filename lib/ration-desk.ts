@@ -58,6 +58,11 @@ export function maskCnic(cnic: string): string {
   throw new Error("Not built yet");
 }
 
+/** True only for the CNIC format 42101-1234567-1: 5 digits, dash, 7 digits, dash, 1 digit. */
+function isValidCnic(cnic: string): boolean {
+  return /^\d{5}-\d{7}-\d{1}$/.test(cnic);
+}
+
 /**
  * Makes a desk. With saved data (from getData), it continues from that data.
  * Each desk keeps its own data: two desks never share families, stock or slips.
@@ -75,6 +80,10 @@ export function createRationDesk(saved?: DeskData): RationDesk {
 
       if (name === "") {
         return { ok: false, error: "Please enter the name of the head of the family." };
+      }
+
+      if (!isValidCnic(input.cnic)) {
+        return { ok: false, error: "Enter the CNIC like 42101-1234567-1." };
       }
 
       // Task 10 replaces this placeholder with the real status rule.
