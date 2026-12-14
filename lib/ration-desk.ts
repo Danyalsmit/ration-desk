@@ -68,6 +68,11 @@ function isValidPhone(phone: string): boolean {
   return /^03\d{9}$/.test(phone);
 }
 
+/** True only for one of the 5 areas the desk serves. */
+function isValidArea(area: string): boolean {
+  return (AREAS as readonly string[]).includes(area);
+}
+
 /**
  * Makes a desk. With saved data (from getData), it continues from that data.
  * Each desk keeps its own data: two desks never share families, stock or slips.
@@ -93,6 +98,13 @@ export function createRationDesk(saved?: DeskData): RationDesk {
 
       if (!isValidPhone(input.phone)) {
         return { ok: false, error: "Enter the phone like 03001234567." };
+      }
+
+      if (!isValidArea(input.area)) {
+        return {
+          ok: false,
+          error: "Choose an area: Naya Nazimabad, Orangi, Korangi, Lyari or Malir.",
+        };
       }
 
       // Task 10 replaces this placeholder with the real status rule.
