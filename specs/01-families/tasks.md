@@ -5,10 +5,10 @@
 > Write tests before code. Tick [x] only when the check passes.
 
 ## Tests first
-- [ ] 1 (R1 to R10, saved data): Write `tests/01-families.test.ts` with one test for every acceptance criterion (R1-a to R10-b, including R8-k) and the saved-data test | Files: `tests/01-families.test.ts` | Done when: every criterion has a test named with its ID, and `npm test` shows the new tests failing with "Not built yet"
+- [x] 1 (R1 to R10, saved data): Write `tests/01-families.test.ts` with one test for every acceptance criterion (R1-a to R10-b, including R8-k) and the saved-data test | Files: `tests/01-families.test.ts` | Done when: every criterion has a test named with its ID, and `npm test` shows the new tests failing with "Not built yet"
 
 ## Code
-- [ ] 2 (setup): Build `createRationDesk` and `getData` with an empty list | Files: `lib/ration-desk.ts` | Done when: a desk starts with no families and `getData` returns the empty data
+- [x] 2 (setup): Build `createRationDesk` and `getData` with an empty list | Files: `lib/ration-desk.ts` | Done when: a desk starts with no families and `getData` returns the empty data
 - [ ] 3 (R1): Build the name rule with trimming | Files: `lib/ration-desk.ts` | Done when: R1-a to R1-d pass
 - [ ] 4 (R2): Build the CNIC format check | Files: `lib/ration-desk.ts` | Done when: R2-a to R2-e pass
 - [ ] 5 (R3): Build the phone check | Files: `lib/ration-desk.ts` | Done when: R3-a to R3-d pass

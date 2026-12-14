@@ -63,5 +63,20 @@ export function maskCnic(cnic: string): string {
  * Each desk keeps its own data: two desks never share families, stock or slips.
  */
 export function createRationDesk(saved?: DeskData): RationDesk {
-  throw new Error("Not built yet");
+  const families: Family[] = [];
+
+  const notBuilt = (): never => {
+    throw new Error("Not built yet");
+  };
+
+  return {
+    registerFamily: notBuilt,
+    getFamily: notBuilt,
+    addStock: notBuilt,
+    getStock: notBuilt,
+    getLowStockItems: notBuilt,
+    distribute: notBuilt,
+    getMonthlyReport: notBuilt,
+    getData: () => ({ families }),
+  };
 }
