@@ -117,6 +117,63 @@ function statusFor(income: number, members: number): Status {
  */
 export function createRationDesk(saved?: DeskData): RationDesk {
   const families: Family[] = [];
+  const savedRecord =
+    typeof saved === "object" && saved !== null ? (saved as { families?: unknown }) : undefined;
+  const savedList =
+    savedRecord !== undefined && Array.isArray(savedRecord.families)
+      ? savedRecord.families
+      : undefined;
+
+  if (savedList !== undefined) {
+    const restored: Family[] = [];
+    let allValid = true;
+
+    for (const item of savedList) {
+      if (typeof item !== "object" || item === null) {
+        allValid = false;
+        break;
+      }
+
+      const row = item as Record<string, unknown>;
+      if (
+        typeof row.name !== "string" ||
+        typeof row.cnic !== "string" ||
+        typeof row.phone !== "string" ||
+        typeof row.area !== "string" ||
+        typeof row.members !== "number" ||
+        typeof row.income !== "number"
+      ) {
+        allValid = false;
+        break;
+      }
+
+      const input: FamilyInput = {
+        name: row.name,
+        cnic: row.cnic,
+        phone: row.phone,
+        area: row.area,
+        members: row.members,
+        income: row.income,
+      };
+      const status = statusFor(input.income, input.members);
+      const savedStatus = row.status as Status;
+
+      if (
+        validateInput(input) !== undefined ||
+        status !== savedStatus ||
+        restored.some((family) => sameCnic(family.cnic, input.cnic))
+      ) {
+        allValid = false;
+        break;
+      }
+
+      restored.push({ ...input, name: input.name.trim(), status });
+    }
+
+    if (allValid) {
+      families.push(...restored);
+    }
+  }
 
   const notBuilt = (): never => {
     throw new Error("Not built yet");
