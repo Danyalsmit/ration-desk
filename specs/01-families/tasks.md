@@ -15,7 +15,7 @@
 - [x] 6 (R4): Build the area check inside `registerFamily` | Files: `lib/ration-desk.ts` | Done when: R4-a and R4-b pass
 - [x] 7 (R5): Build the whole-number members check inside `registerFamily` | Files: `lib/ration-desk.ts` | Done when: R5-a to R5-e pass
 - [x] 8 (R6): Build the whole-number income check from 0 to 40,000 inside `registerFamily` | Files: `lib/ration-desk.ts` | Done when: R6-a to R6-e pass
-- [ ] 9 (R7): Build the duplicate check and `getFamily` with the same CNIC comparison | Files: `lib/ration-desk.ts` | Done when: R7-a passes
+- [x] 9 (R7): Build the duplicate check and `getFamily` with the same CNIC comparison | Files: `lib/ration-desk.ts` | Done when: R7-a passes
 - [ ] 10 (R8): Build round-half-up and the status rule, and save review families | Files: `lib/ration-desk.ts` | Done when: R8-a to R8-k pass and the code status is `not_eligible`
 - [ ] 11 (R9-a): Build `maskCnic` | Files: `lib/ration-desk.ts` | Done when: R9-a passes
 - [ ] 12 (R9-b): Build `getFamilyList` with masked CNICs | Files: `lib/ration-desk.ts` | Done when: R9-b passes

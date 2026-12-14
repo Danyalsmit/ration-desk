@@ -83,6 +83,11 @@ function isValidIncome(income: number): boolean {
   return Number.isInteger(income) && income >= 0 && income <= 40000;
 }
 
+/** True only when the two CNIC strings match exactly; no trimming or reformatting. */
+function sameCnic(a: string, b: string): boolean {
+  return a === b;
+}
+
 /**
  * Makes a desk. With saved data (from getData), it continues from that data.
  * Each desk keeps its own data: two desks never share families, stock or slips.
@@ -125,12 +130,16 @@ export function createRationDesk(saved?: DeskData): RationDesk {
         return { ok: false, error: "Enter the monthly income as a whole number from 0 to 40,000." };
       }
 
+      if (families.some((family) => sameCnic(family.cnic, input.cnic))) {
+        return { ok: false, error: "A family with this CNIC is already registered." };
+      }
+
       // Task 10 replaces this placeholder with the real status rule.
       const family: Family = { ...input, name, status: "eligible" };
       families.push(family);
       return { ok: true, status: family.status };
     },
-    getFamily: notBuilt,
+    getFamily: (cnic) => families.find((family) => sameCnic(family.cnic, cnic)),
     addStock: notBuilt,
     getStock: notBuilt,
     getLowStockItems: notBuilt,
