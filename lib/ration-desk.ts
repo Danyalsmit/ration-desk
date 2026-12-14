@@ -45,6 +45,7 @@ export type DeskData = unknown;
 export type RationDesk = {
   registerFamily(input: FamilyInput): Result<{ status: Status }>;
   getFamily(cnic: string): Family | undefined;
+  getFamilyList(): { name: string; cnic: string; area: string; status: Status }[]; // cnic is masked
   addStock(item: string, quantity: number): Result;
   getStock(): Record<Item, number>;
   getLowStockItems(): Item[];
@@ -55,7 +56,59 @@ export type RationDesk = {
 
 /** Hides the middle of a CNIC: "42101-1234567-1" becomes "42101-*******-1". */
 export function maskCnic(cnic: string): string {
-  throw new Error("Not built yet");
+  return `${cnic.slice(0, 5)}-*******-${cnic.slice(-1)}`;
+}
+
+/** Checks the six input fields. Returns one error message, or nothing when all are valid. */
+function validateInput(input: FamilyInput): string | undefined {
+  if (input.name.trim() === "") {
+    return "Please enter the name of the head of the family.";
+  }
+
+  if (!/^\d{5}-\d{7}-\d{1}$/.test(input.cnic)) {
+    return "Enter the CNIC like 42101-1234567-1.";
+  }
+
+  if (!/^03\d{9}$/.test(input.phone)) {
+    return "Enter the phone like 03001234567.";
+  }
+
+  if (!(AREAS as readonly string[]).includes(input.area)) {
+    return "Choose an area: Naya Nazimabad, Orangi, Korangi, Lyari or Malir.";
+  }
+
+  if (!Number.isInteger(input.members) || input.members < 1 || input.members > 20) {
+    return "Enter the members as a whole number from 1 to 20.";
+  }
+
+  if (!Number.isInteger(input.income) || input.income < 0 || input.income > 40000) {
+    return "Enter the monthly income as a whole number from 0 to 40,000.";
+  }
+
+  return undefined;
+}
+
+/** True only when the two CNIC strings match exactly; no trimming or reformatting. */
+function sameCnic(a: string, b: string): boolean {
+  return a === b;
+}
+
+/** Income per person in whole rupees; a half goes up, so 8,000.5 becomes 8,001. */
+function roundPerPerson(income: number, members: number): number {
+  return Math.floor(income / members + 0.5);
+}
+
+/** Status from income per person: up to 8,000 eligible, up to 12,000 review, above that not_eligible. */
+function statusFor(income: number, members: number): Status {
+  const perPerson = roundPerPerson(income, members);
+
+  if (perPerson <= 8000) {
+    return "eligible";
+  }
+  if (perPerson <= 12000) {
+    return "review";
+  }
+  return "not_eligible";
 }
 
 /**
@@ -63,5 +116,99 @@ export function maskCnic(cnic: string): string {
  * Each desk keeps its own data: two desks never share families, stock or slips.
  */
 export function createRationDesk(saved?: DeskData): RationDesk {
-  throw new Error("Not built yet");
+  const families: Family[] = [];
+  const savedRecord =
+    typeof saved === "object" && saved !== null ? (saved as { families?: unknown }) : undefined;
+  const savedList =
+    savedRecord !== undefined && Array.isArray(savedRecord.families)
+      ? savedRecord.families
+      : undefined;
+
+  if (savedList !== undefined) {
+    const restored: Family[] = [];
+    let allValid = true;
+
+    for (const item of savedList) {
+      if (typeof item !== "object" || item === null) {
+        allValid = false;
+        break;
+      }
+
+      const row = item as Record<string, unknown>;
+      if (
+        typeof row.name !== "string" ||
+        typeof row.cnic !== "string" ||
+        typeof row.phone !== "string" ||
+        typeof row.area !== "string" ||
+        typeof row.members !== "number" ||
+        typeof row.income !== "number"
+      ) {
+        allValid = false;
+        break;
+      }
+
+      const input: FamilyInput = {
+        name: row.name,
+        cnic: row.cnic,
+        phone: row.phone,
+        area: row.area,
+        members: row.members,
+        income: row.income,
+      };
+      const status = statusFor(input.income, input.members);
+      const savedStatus = row.status as Status;
+
+      if (
+        validateInput(input) !== undefined ||
+        status !== savedStatus ||
+        restored.some((family) => sameCnic(family.cnic, input.cnic))
+      ) {
+        allValid = false;
+        break;
+      }
+
+      restored.push({ ...input, name: input.name.trim(), status });
+    }
+
+    if (allValid) {
+      families.push(...restored);
+    }
+  }
+
+  const notBuilt = (): never => {
+    throw new Error("Not built yet");
+  };
+
+  return {
+    registerFamily: (input) => {
+      const error = validateInput(input);
+      if (error !== undefined) {
+        return { ok: false, error };
+      }
+
+      if (families.some((family) => sameCnic(family.cnic, input.cnic))) {
+        return { ok: false, error: "A family with this CNIC is already registered." };
+      }
+
+      const name = input.name.trim();
+      const status = statusFor(input.income, input.members);
+      const family: Family = { ...input, name, status };
+      families.push(family);
+      return { ok: true, status: family.status };
+    },
+    getFamily: (cnic) => families.find((family) => sameCnic(family.cnic, cnic)),
+    getFamilyList: () =>
+      families.map((family) => ({
+        name: family.name,
+        cnic: maskCnic(family.cnic),
+        area: family.area,
+        status: family.status,
+      })),
+    addStock: notBuilt,
+    getStock: notBuilt,
+    getLowStockItems: notBuilt,
+    distribute: notBuilt,
+    getMonthlyReport: notBuilt,
+    getData: () => ({ families }),
+  };
 }
