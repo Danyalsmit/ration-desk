@@ -88,6 +88,24 @@ function sameCnic(a: string, b: string): boolean {
   return a === b;
 }
 
+/** Income per person in whole rupees; a half goes up, so 8,000.5 becomes 8,001. */
+function roundPerPerson(income: number, members: number): number {
+  return Math.floor(income / members + 0.5);
+}
+
+/** Status from income per person: up to 8,000 eligible, up to 12,000 review, above that not_eligible. */
+function statusFor(income: number, members: number): Status {
+  const perPerson = roundPerPerson(income, members);
+
+  if (perPerson <= 8000) {
+    return "eligible";
+  }
+  if (perPerson <= 12000) {
+    return "review";
+  }
+  return "not_eligible";
+}
+
 /**
  * Makes a desk. With saved data (from getData), it continues from that data.
  * Each desk keeps its own data: two desks never share families, stock or slips.
@@ -134,8 +152,8 @@ export function createRationDesk(saved?: DeskData): RationDesk {
         return { ok: false, error: "A family with this CNIC is already registered." };
       }
 
-      // Task 10 replaces this placeholder with the real status rule.
-      const family: Family = { ...input, name, status: "eligible" };
+      const status = statusFor(input.income, input.members);
+      const family: Family = { ...input, name, status };
       families.push(family);
       return { ok: true, status: family.status };
     },
