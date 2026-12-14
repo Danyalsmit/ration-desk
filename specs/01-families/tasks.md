@@ -24,7 +24,7 @@
 
 ## Page
 - [x] 15 (R1 to R8, R10): Build the register form with one message and localStorage saving | Files: `app/families/page.tsx` | Done when: a valid family saves and shows its status; a bad field shows one message and saves nothing; data stays after refresh
-- [ ] 16 (R8-j, R9-b): Build the family list with masked CNIC and status, plus a small menu | Files: `app/families/page.tsx` | Done when: families appear in order with masked CNIC and status; an empty list shows a short message
+- [x] 16 (R8-j, R9-b): Build the family list with masked CNIC and status, plus a small menu | Files: `app/families/page.tsx` | Done when: families appear in order with masked CNIC and status; an empty list shows a short message
 
 ## Final
 - [ ] 17: Run `npm test` and `npm run build` | Done when: both are green
