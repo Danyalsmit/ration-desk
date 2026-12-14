@@ -45,6 +45,7 @@ export type DeskData = unknown;
 export type RationDesk = {
   registerFamily(input: FamilyInput): Result<{ status: Status }>;
   getFamily(cnic: string): Family | undefined;
+  getFamilyList(): { name: string; cnic: string; area: string; status: Status }[]; // cnic is masked
   addStock(item: string, quantity: number): Result;
   getStock(): Record<Item, number>;
   getLowStockItems(): Item[];
@@ -58,29 +59,33 @@ export function maskCnic(cnic: string): string {
   return `${cnic.slice(0, 5)}-*******-${cnic.slice(-1)}`;
 }
 
-/** True only for the CNIC format 42101-1234567-1: 5 digits, dash, 7 digits, dash, 1 digit. */
-function isValidCnic(cnic: string): boolean {
-  return /^\d{5}-\d{7}-\d{1}$/.test(cnic);
-}
+/** Checks the six input fields. Returns one error message, or nothing when all are valid. */
+function validateInput(input: FamilyInput): string | undefined {
+  if (input.name.trim() === "") {
+    return "Please enter the name of the head of the family.";
+  }
 
-/** True only for an 11-digit phone that starts with 03, like 03001234567. */
-function isValidPhone(phone: string): boolean {
-  return /^03\d{9}$/.test(phone);
-}
+  if (!/^\d{5}-\d{7}-\d{1}$/.test(input.cnic)) {
+    return "Enter the CNIC like 42101-1234567-1.";
+  }
 
-/** True only for one of the 5 areas the desk serves. */
-function isValidArea(area: string): boolean {
-  return (AREAS as readonly string[]).includes(area);
-}
+  if (!/^03\d{9}$/.test(input.phone)) {
+    return "Enter the phone like 03001234567.";
+  }
 
-/** True only for a whole number of members from 1 to 20. */
-function isValidMembers(members: number): boolean {
-  return Number.isInteger(members) && members >= 1 && members <= 20;
-}
+  if (!(AREAS as readonly string[]).includes(input.area)) {
+    return "Choose an area: Naya Nazimabad, Orangi, Korangi, Lyari or Malir.";
+  }
 
-/** True only for a whole number of rupees from 0 to 40,000. */
-function isValidIncome(income: number): boolean {
-  return Number.isInteger(income) && income >= 0 && income <= 40000;
+  if (!Number.isInteger(input.members) || input.members < 1 || input.members > 20) {
+    return "Enter the members as a whole number from 1 to 20.";
+  }
+
+  if (!Number.isInteger(input.income) || input.income < 0 || input.income > 40000) {
+    return "Enter the monthly income as a whole number from 0 to 40,000.";
+  }
+
+  return undefined;
 }
 
 /** True only when the two CNIC strings match exactly; no trimming or reformatting. */
@@ -119,45 +124,29 @@ export function createRationDesk(saved?: DeskData): RationDesk {
 
   return {
     registerFamily: (input) => {
-      const name = input.name.trim();
-
-      if (name === "") {
-        return { ok: false, error: "Please enter the name of the head of the family." };
-      }
-
-      if (!isValidCnic(input.cnic)) {
-        return { ok: false, error: "Enter the CNIC like 42101-1234567-1." };
-      }
-
-      if (!isValidPhone(input.phone)) {
-        return { ok: false, error: "Enter the phone like 03001234567." };
-      }
-
-      if (!isValidArea(input.area)) {
-        return {
-          ok: false,
-          error: "Choose an area: Naya Nazimabad, Orangi, Korangi, Lyari or Malir.",
-        };
-      }
-
-      if (!isValidMembers(input.members)) {
-        return { ok: false, error: "Enter the members as a whole number from 1 to 20." };
-      }
-
-      if (!isValidIncome(input.income)) {
-        return { ok: false, error: "Enter the monthly income as a whole number from 0 to 40,000." };
+      const error = validateInput(input);
+      if (error !== undefined) {
+        return { ok: false, error };
       }
 
       if (families.some((family) => sameCnic(family.cnic, input.cnic))) {
         return { ok: false, error: "A family with this CNIC is already registered." };
       }
 
+      const name = input.name.trim();
       const status = statusFor(input.income, input.members);
       const family: Family = { ...input, name, status };
       families.push(family);
       return { ok: true, status: family.status };
     },
     getFamily: (cnic) => families.find((family) => sameCnic(family.cnic, cnic)),
+    getFamilyList: () =>
+      families.map((family) => ({
+        name: family.name,
+        cnic: maskCnic(family.cnic),
+        area: family.area,
+        status: family.status,
+      })),
     addStock: notBuilt,
     getStock: notBuilt,
     getLowStockItems: notBuilt,

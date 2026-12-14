@@ -18,7 +18,7 @@
 - [x] 9 (R7): Build the duplicate check and `getFamily` with the same CNIC comparison | Files: `lib/ration-desk.ts` | Done when: R7-a passes
 - [x] 10 (R8): Build round-half-up and the status rule, and save review families | Files: `lib/ration-desk.ts` | Done when: R8-a to R8-k pass and the code status is `not_eligible`
 - [x] 11 (R9-a): Build `maskCnic` | Files: `lib/ration-desk.ts` | Done when: R9-a passes
-- [ ] 12 (R9-b): Build `getFamilyList` with masked CNICs | Files: `lib/ration-desk.ts` | Done when: R9-b passes
+- [x] 12 (R9-b): Build `getFamilyList` with masked CNICs | Files: `lib/ration-desk.ts` | Done when: R9-b passes
 - [ ] 13 (R10): Make every refusal return exactly one message and save nothing | Files: `lib/ration-desk.ts` | Done when: R10-a and R10-b pass
 - [ ] 14 (saved data): Build the `createRationDesk` saved-data guard | Files: `lib/ration-desk.ts` | Done when: invalid saved data starts empty and does not crash
 
