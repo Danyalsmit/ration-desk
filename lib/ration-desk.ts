@@ -70,7 +70,18 @@ export function createRationDesk(saved?: DeskData): RationDesk {
   };
 
   return {
-    registerFamily: notBuilt,
+    registerFamily: (input) => {
+      const name = input.name.trim();
+
+      if (name === "") {
+        return { ok: false, error: "Please enter the name of the head of the family." };
+      }
+
+      // Task 10 replaces this placeholder with the real status rule.
+      const family: Family = { ...input, name, status: "eligible" };
+      families.push(family);
+      return { ok: true, status: family.status };
+    },
     getFamily: notBuilt,
     addStock: notBuilt,
     getStock: notBuilt,

@@ -9,7 +9,7 @@
 
 ## Code
 - [x] 2 (setup): Build `createRationDesk` and `getData` with an empty list | Files: `lib/ration-desk.ts` | Done when: a desk starts with no families and `getData` returns the empty data
-- [ ] 3 (R1): Build the name rule with trimming | Files: `lib/ration-desk.ts` | Done when: R1-a to R1-d pass
+- [x] 3 (R1): Build the name rule with trimming | Files: `lib/ration-desk.ts` | Done when: R1-a to R1-d pass
 - [ ] 4 (R2): Build the CNIC format check | Files: `lib/ration-desk.ts` | Done when: R2-a to R2-e pass
 - [ ] 5 (R3): Build the phone check | Files: `lib/ration-desk.ts` | Done when: R3-a to R3-d pass
 - [ ] 6 (R4): Build the area check inside `registerFamily` | Files: `lib/ration-desk.ts` | Done when: R4-a and R4-b pass
