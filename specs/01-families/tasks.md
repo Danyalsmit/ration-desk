@@ -27,4 +27,4 @@
 - [x] 16 (R8-j, R9-b): Build the family list with masked CNIC and status, plus a small menu | Files: `app/families/page.tsx` | Done when: families appear in order with masked CNIC and status; an empty list shows a short message
 
 ## Final
-- [ ] 17: Run `npm test` and `npm run build` | Done when: both are green
+- [x] 17: Run `npm test` and `npm run build` | Done when: both are green
