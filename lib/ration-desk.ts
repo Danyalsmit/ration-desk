@@ -63,6 +63,11 @@ function isValidCnic(cnic: string): boolean {
   return /^\d{5}-\d{7}-\d{1}$/.test(cnic);
 }
 
+/** True only for an 11-digit phone that starts with 03, like 03001234567. */
+function isValidPhone(phone: string): boolean {
+  return /^03\d{9}$/.test(phone);
+}
+
 /**
  * Makes a desk. With saved data (from getData), it continues from that data.
  * Each desk keeps its own data: two desks never share families, stock or slips.
@@ -84,6 +89,10 @@ export function createRationDesk(saved?: DeskData): RationDesk {
 
       if (!isValidCnic(input.cnic)) {
         return { ok: false, error: "Enter the CNIC like 42101-1234567-1." };
+      }
+
+      if (!isValidPhone(input.phone)) {
+        return { ok: false, error: "Enter the phone like 03001234567." };
       }
 
       // Task 10 replaces this placeholder with the real status rule.
