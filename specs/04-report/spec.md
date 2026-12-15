@@ -86,10 +86,10 @@ These are my proposed answers. Confirm each one with the client before this spec
 
 | Question | Client's answer |
 |---|---|
-| What does the CSV contain? | To confirm: the format in section 3. |
-| Who is listed as not served? | To confirm: only eligible families. Review and not eligible are never listed. |
-| Is a family that registered after the chosen month listed as not served? | To confirm: the report uses the families as they are today. |
-| Does a month with no rations still show all areas and items? | To confirm: yes, all with 0. |
+| What does the CSV contain? |  the format in section 3. |
+| Who is listed as not served? | Only eligible families. Review and not eligible are never listed. |
+| Is a family that registered after the chosen month listed as not served? | The report uses the families as they are today. |
+| Does a month with no rations still show all areas and items? | yes, all with 0. |
 
 ## 8. Change log
 
