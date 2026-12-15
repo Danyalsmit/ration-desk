@@ -2,7 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
-import { AREAS, createRationDesk, ITEMS, ITEM_UNITS, maskCnic } from "@/lib/ration-desk";
+import {
+  AREAS,
+  createRationDesk,
+  ITEMS,
+  ITEM_UNITS,
+  maskCnic,
+  monthlyReportCsv,
+} from "@/lib/ration-desk";
 import type { Area, Item, RationDesk } from "@/lib/ration-desk";
 
 const STORAGE_KEY = "ration-desk-data";
@@ -74,6 +81,29 @@ export default function ReportPage() {
     showReport(getDesk(), selected);
   }
 
+  function downloadCsv(): void {
+    if (month === "") {
+      return;
+    }
+
+    const desk = getDesk();
+    const csvReport = desk.getMonthlyReport(month);
+    const families = csvReport.notServed.map((cnic) => {
+      const family = desk.getFamily(cnic);
+      return { cnic, name: family?.name ?? "Unknown family" };
+    });
+    const csv = monthlyReportCsv(month, csvReport, families);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `monthly-report-${month}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  }
+
   return (
     <main>
       <h1>Monthly report</h1>
@@ -107,6 +137,9 @@ export default function ReportPage() {
             <p>
               Families served: <strong>{report.familiesServed}</strong>
             </p>
+            <button type="button" onClick={downloadCsv}>
+              Download CSV
+            </button>
           </section>
 
           <section>
