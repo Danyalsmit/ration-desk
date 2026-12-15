@@ -100,6 +100,12 @@ export default function StocksPage() {
     <main>
       <h1>Stock</h1>
 
+      <nav aria-label="Stock menu">
+        <a href="/stocks">Stock</a>
+        {" | "}
+        <a href="/distribution">Distribution</a>
+      </nav>
+
       <section>
         <h2>Add stock</h2>
 

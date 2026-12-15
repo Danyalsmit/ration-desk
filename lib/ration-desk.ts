@@ -53,6 +53,14 @@ export type FamilyInput = {
 
 export type Family = FamilyInput & { status: Status };
 
+type Ration = {
+  cnic: string;
+  date: string;
+  slip: string;
+  size: PackageSize;
+  package: Record<Item, number>;
+};
+
 /** Every action returns { ok: true, ... } or { ok: false, error: "clear message" }. */
 export type Fail = { ok: false; error: string };
 export type Result<T = object> = ({ ok: true } & T) | Fail;
@@ -118,6 +126,24 @@ function sameCnic(a: string, b: string): boolean {
   return a === b;
 }
 
+/** The year and month of a date like "2026-12-15". */
+function monthOf(date: string): string {
+  return date.slice(0, 7);
+}
+
+/** True only when that CNIC already has a ration in the same year and month. */
+function hasRationThisMonth(rations: Ration[], cnic: string, date: string): boolean {
+  const month = monthOf(date);
+  return rations.some(
+    (ration) => sameCnic(ration.cnic, cnic) && monthOf(ration.date) === month,
+  );
+}
+
+/** The slip number shown to the family: 1 becomes "R-0001". */
+function formatSlip(slip: number): string {
+  return `R-${String(slip).padStart(4, "0")}`;
+}
+
 /** True only when a stock quantity is a whole number above 0. */
 function isValidQuantity(quantity: number): boolean {
   return Number.isInteger(quantity) && quantity > 0;
@@ -133,6 +159,39 @@ function isValidStock(saved: unknown): saved is Record<Item, number> {
   return ITEMS.every((item) => {
     const value = record[item];
     return typeof value === "number" && Number.isInteger(value) && value >= 0;
+  });
+}
+
+/** True only when every saved ration has the fields and package quantities we expect. */
+function isValidRations(saved: unknown): saved is Ration[] {
+  if (!Array.isArray(saved)) {
+    return false;
+  }
+
+  return saved.every((item) => {
+    if (typeof item !== "object" || item === null) {
+      return false;
+    }
+
+    const row = item as Record<string, unknown>;
+    if (
+      typeof row.cnic !== "string" ||
+      typeof row.date !== "string" ||
+      typeof row.slip !== "string" ||
+      !/^R-\d{4,}$/.test(row.slip) ||
+      Number(row.slip.slice(2)) < 1 ||
+      (row.size !== "small" && row.size !== "large") ||
+      typeof row.package !== "object" ||
+      row.package === null
+    ) {
+      return false;
+    }
+
+    const rationPackage = row.package as Record<string, unknown>;
+    return ITEMS.every((rationItem) => {
+      const value = rationPackage[rationItem];
+      return typeof value === "number" && Number.isInteger(value) && value > 0;
+    });
   });
 }
 
@@ -161,9 +220,11 @@ function statusFor(income: number, members: number): Status {
 export function createRationDesk(saved?: DeskData): RationDesk {
   const families: Family[] = [];
   const stock: Record<Item, number> = { flour: 0, rice: 0, sugar: 0, oil: 0, daal: 0 };
+  const rations: Ration[] = [];
+  let lastSlip = 0;
   const savedRecord =
     typeof saved === "object" && saved !== null
-      ? (saved as { families?: unknown; stock?: unknown })
+      ? (saved as { families?: unknown; stock?: unknown; rations?: unknown; lastSlip?: unknown })
       : undefined;
   const savedList =
     savedRecord !== undefined && Array.isArray(savedRecord.families)
@@ -228,6 +289,28 @@ export function createRationDesk(saved?: DeskData): RationDesk {
     }
   }
 
+  const savedRations = savedRecord?.rations;
+  const savedLastSlip = savedRecord?.lastSlip;
+  if (
+    isValidRations(savedRations) &&
+    typeof savedLastSlip === "number" &&
+    Number.isInteger(savedLastSlip) &&
+    savedLastSlip >= 0
+  ) {
+    rations.push(
+      ...savedRations.map((ration) => ({
+        ...ration,
+        package: { ...ration.package },
+      })),
+    );
+
+    const highestSlip = savedRations.reduce(
+      (highest, ration) => Math.max(highest, Number(ration.slip.slice(2))),
+      0,
+    );
+    lastSlip = Math.max(savedLastSlip, highestSlip);
+  }
+
   const notBuilt = (): never => {
     throw new Error("Not built yet");
   };
@@ -272,8 +355,51 @@ export function createRationDesk(saved?: DeskData): RationDesk {
     },
     getStock: () => ({ ...stock }),
     getLowStockItems: () => ITEMS.filter((item) => stock[item] < 10),
-    distribute: notBuilt,
+    distribute: (cnic, date) => {
+      const family = families.find((known) => sameCnic(known.cnic, cnic));
+      if (family === undefined) {
+        return { ok: false, error: "This CNIC is not registered." };
+      }
+
+      if (family.status !== "eligible") {
+        return { ok: false, error: "This family is not eligible for ration." };
+      }
+
+      if (hasRationThisMonth(rations, cnic, date)) {
+        return { ok: false, error: "This family already received ration this month." };
+      }
+
+      const rationPackage = getPackage(family.members);
+      if (ITEMS.some((item) => stock[item] < rationPackage.items[item])) {
+        return { ok: false, error: "There is not enough stock for this package." };
+      }
+
+      lastSlip += 1;
+      const slip = formatSlip(lastSlip);
+
+      for (const item of ITEMS) {
+        stock[item] -= rationPackage.items[item];
+      }
+
+      rations.push({
+        cnic: family.cnic,
+        date,
+        slip,
+        size: rationPackage.size,
+        package: { ...rationPackage.items },
+      });
+
+      return { ok: true, slip, package: { ...rationPackage.items } };
+    },
     getMonthlyReport: notBuilt,
-    getData: () => ({ families, stock: { ...stock } }),
+    getData: () => ({
+      families,
+      stock: { ...stock },
+      rations: rations.map((ration) => ({
+        ...ration,
+        package: { ...ration.package },
+      })),
+      lastSlip,
+    }),
   };
 }
