@@ -139,6 +139,11 @@ function hasRationThisMonth(rations: Ration[], cnic: string, date: string): bool
   );
 }
 
+/** The slip number shown to the family: 1 becomes "R-0001". */
+function formatSlip(slip: number): string {
+  return `R-${String(slip).padStart(4, "0")}`;
+}
+
 /** True only when a stock quantity is a whole number above 0. */
 function isValidQuantity(quantity: number): boolean {
   return Number.isInteger(quantity) && quantity > 0;
@@ -183,6 +188,7 @@ export function createRationDesk(saved?: DeskData): RationDesk {
   const families: Family[] = [];
   const stock: Record<Item, number> = { flour: 0, rice: 0, sugar: 0, oil: 0, daal: 0 };
   const rations: Ration[] = [];
+  let lastSlip = 0;
   const savedRecord =
     typeof saved === "object" && saved !== null
       ? (saved as { families?: unknown; stock?: unknown })
@@ -313,7 +319,22 @@ export function createRationDesk(saved?: DeskData): RationDesk {
         return { ok: false, error: "There is not enough stock for this package." };
       }
 
-      return notBuilt();
+      lastSlip += 1;
+      const slip = formatSlip(lastSlip);
+
+      for (const item of ITEMS) {
+        stock[item] -= rationPackage.items[item];
+      }
+
+      rations.push({
+        cnic: family.cnic,
+        date,
+        slip,
+        size: rationPackage.size,
+        package: { ...rationPackage.items },
+      });
+
+      return { ok: true, slip, package: { ...rationPackage.items } };
     },
     getMonthlyReport: notBuilt,
     getData: () => ({ families, stock: { ...stock } }),
