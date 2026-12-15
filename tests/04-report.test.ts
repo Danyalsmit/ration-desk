@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createRationDesk, maskCnic } from "@/lib/ration-desk";
+import { createRationDesk, maskCnic, monthlyReportCsv } from "@/lib/ration-desk";
 import type { FamilyInput, Item, MonthlyReport, RationDesk, Result } from "@/lib/ration-desk";
 
 const FULL_STOCK: Record<Item, number> = { flour: 50, rice: 50, sugar: 50, oil: 50, daal: 50 };
@@ -62,15 +62,23 @@ function makeStocked(values: Record<Item, number>): RationDesk {
   return desk;
 }
 
-/** The rows the page shows for the not-served list: family name and masked CNIC only. */
-function shownNotServed(desk: RationDesk, report: MonthlyReport): { name: string; cnic: string }[] {
+/** The family records the CSV needs for the not-served CNICs. */
+function reportFamilies(desk: RationDesk, report: MonthlyReport): { cnic: string; name: string }[] {
   return report.notServed.map((cnic) => {
     const family = desk.getFamily(cnic);
     if (family === undefined) {
       throw new Error("A not-served CNIC has no matching family.");
     }
-    return { name: family.name, cnic: maskCnic(family.cnic) };
+    return { cnic: family.cnic, name: family.name };
   });
+}
+
+/** The rows the page shows for the not-served list: family name and masked CNIC only. */
+function shownNotServed(desk: RationDesk, report: MonthlyReport): { name: string; cnic: string }[] {
+  return reportFamilies(desk, report).map((family) => ({
+    name: family.name,
+    cnic: maskCnic(family.cnic),
+  }));
 }
 
 describe("Monthly Report", () => {
@@ -301,5 +309,96 @@ describe("Monthly Report", () => {
     expect(shownNotServed(desk, report)).toEqual([
       { name: "Rashid Ali", cnic: "42101-*******-1" },
     ]);
+  });
+
+  it("R26-a: the CSV matches the screen numbers for one Small Orangi ration", () => {
+    const desk = makeStocked(FULL_STOCK);
+    const served = registerFamily(desk, {
+      cnic: "42101-1111111-1",
+      name: "Rashid Ali",
+      area: "Orangi",
+      members: 4,
+      income: 32000,
+    });
+    registerFamily(desk, {
+      cnic: "42101-2222222-2",
+      name: "Sana Khan",
+      area: "Korangi",
+      members: 4,
+      income: 32000,
+    });
+    expectOk(desk.distribute(served.cnic, "2026-12-05"));
+
+    const report = desk.getMonthlyReport("2026-12");
+    const csv = monthlyReportCsv("2026-12", report, reportFamilies(desk, report));
+
+    expect(csv).toBe(
+      [
+        "Report,Month,2026-12",
+        "Summary,Families served,1",
+        "Area,Naya Nazimabad,0",
+        "Area,Orangi,1",
+        "Area,Korangi,0",
+        "Area,Lyari,0",
+        "Area,Malir,0",
+        "Stock used,flour kg,10",
+        "Stock used,rice kg,5",
+        "Stock used,sugar kg,2",
+        "Stock used,oil litres,2",
+        "Stock used,daal kg,2",
+        "Not served,Sana Khan,42101-*******-2",
+      ].join("\r\n"),
+    );
+  });
+
+  it("R26-b: the first CSV row is Report, Month, 2026-12", () => {
+    const desk = makeDesk();
+    const report = desk.getMonthlyReport("2026-12");
+    const csv = monthlyReportCsv("2026-12", report, []);
+
+    expect(csv.split("\r\n")[0]).toBe("Report,Month,2026-12");
+  });
+
+  it("R26-c: the CSV has the masked CNIC and not the full one", () => {
+    const desk = makeStocked(FULL_STOCK);
+    registerFamily(desk, { cnic: "42101-1234567-1", name: "Rashid Ali" });
+    const report = desk.getMonthlyReport("2026-12");
+    const csv = monthlyReportCsv("2026-12", report, reportFamilies(desk, report));
+
+    expect(csv).toContain("42101-*******-1");
+    expect(csv).not.toContain("42101-1234567-1");
+  });
+
+  it("R26-d: an empty month's CSV has all five areas and five items at 0", () => {
+    const desk = makeDesk();
+    const report = desk.getMonthlyReport("2026-12");
+    const csv = monthlyReportCsv("2026-12", report, []);
+
+    expect(csv).toBe(
+      [
+        "Report,Month,2026-12",
+        "Summary,Families served,0",
+        "Area,Naya Nazimabad,0",
+        "Area,Orangi,0",
+        "Area,Korangi,0",
+        "Area,Lyari,0",
+        "Area,Malir,0",
+        "Stock used,flour kg,0",
+        "Stock used,rice kg,0",
+        "Stock used,sugar kg,0",
+        "Stock used,oil litres,0",
+        "Stock used,daal kg,0",
+      ].join("\r\n"),
+    );
+  });
+
+  it("R26 edge: a name with a comma is quoted as one field", () => {
+    const desk = makeStocked(FULL_STOCK);
+    registerFamily(desk, { cnic: "42101-3333333-3", name: "Ali, Khan" });
+    const report = desk.getMonthlyReport("2026-12");
+    const csv = monthlyReportCsv("2026-12", report, reportFamilies(desk, report));
+    const lines = csv.split("\r\n");
+
+    expect(lines[lines.length - 1]).toBe('Not served,"Ali, Khan",42101-*******-3');
   });
 });
