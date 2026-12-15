@@ -53,6 +53,14 @@ export type FamilyInput = {
 
 export type Family = FamilyInput & { status: Status };
 
+type Ration = {
+  cnic: string;
+  date: string;
+  slip: string;
+  size: PackageSize;
+  package: Record<Item, number>;
+};
+
 /** Every action returns { ok: true, ... } or { ok: false, error: "clear message" }. */
 export type Fail = { ok: false; error: string };
 export type Result<T = object> = ({ ok: true } & T) | Fail;
@@ -118,6 +126,19 @@ function sameCnic(a: string, b: string): boolean {
   return a === b;
 }
 
+/** The year and month of a date like "2026-12-15". */
+function monthOf(date: string): string {
+  return date.slice(0, 7);
+}
+
+/** True only when that CNIC already has a ration in the same year and month. */
+function hasRationThisMonth(rations: Ration[], cnic: string, date: string): boolean {
+  const month = monthOf(date);
+  return rations.some(
+    (ration) => sameCnic(ration.cnic, cnic) && monthOf(ration.date) === month,
+  );
+}
+
 /** True only when a stock quantity is a whole number above 0. */
 function isValidQuantity(quantity: number): boolean {
   return Number.isInteger(quantity) && quantity > 0;
@@ -161,6 +182,7 @@ function statusFor(income: number, members: number): Status {
 export function createRationDesk(saved?: DeskData): RationDesk {
   const families: Family[] = [];
   const stock: Record<Item, number> = { flour: 0, rice: 0, sugar: 0, oil: 0, daal: 0 };
+  const rations: Ration[] = [];
   const savedRecord =
     typeof saved === "object" && saved !== null
       ? (saved as { families?: unknown; stock?: unknown })
@@ -272,7 +294,27 @@ export function createRationDesk(saved?: DeskData): RationDesk {
     },
     getStock: () => ({ ...stock }),
     getLowStockItems: () => ITEMS.filter((item) => stock[item] < 10),
-    distribute: notBuilt,
+    distribute: (cnic, date) => {
+      const family = families.find((known) => sameCnic(known.cnic, cnic));
+      if (family === undefined) {
+        return { ok: false, error: "This CNIC is not registered." };
+      }
+
+      if (family.status !== "eligible") {
+        return { ok: false, error: "This family is not eligible for ration." };
+      }
+
+      if (hasRationThisMonth(rations, cnic, date)) {
+        return { ok: false, error: "This family already received ration this month." };
+      }
+
+      const rationPackage = getPackage(family.members);
+      if (ITEMS.some((item) => stock[item] < rationPackage.items[item])) {
+        return { ok: false, error: "There is not enough stock for this package." };
+      }
+
+      return notBuilt();
+    },
     getMonthlyReport: notBuilt,
     getData: () => ({ families, stock: { ...stock } }),
   };
