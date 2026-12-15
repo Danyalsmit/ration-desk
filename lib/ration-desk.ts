@@ -14,6 +14,16 @@ export const ITEMS = ["flour", "rice", "sugar", "oil", "daal"] as const;
 
 export type Area = (typeof AREAS)[number];
 export type Item = (typeof ITEMS)[number];
+
+/** The unit each stock item is measured in. */
+export const ITEM_UNITS: Record<Item, string> = {
+  flour: "kg",
+  rice: "kg",
+  sugar: "kg",
+  oil: "litres",
+  daal: "kg",
+};
+
 export type Status = "eligible" | "review" | "not_eligible";
 
 /** What the volunteer types when registering a family. */
