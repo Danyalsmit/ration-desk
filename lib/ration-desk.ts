@@ -103,6 +103,11 @@ function sameCnic(a: string, b: string): boolean {
   return a === b;
 }
 
+/** True only when a stock quantity is a whole number above 0. */
+function isValidQuantity(quantity: number): boolean {
+  return Number.isInteger(quantity) && quantity > 0;
+}
+
 /** Income per person in whole rupees; a half goes up, so 8,000.5 becomes 8,001. */
 function roundPerPerson(income: number, members: number): number {
   return Math.floor(income / members + 0.5);
@@ -219,6 +224,10 @@ export function createRationDesk(saved?: DeskData): RationDesk {
       const stockItem = ITEMS.find((known) => known === item);
       if (stockItem === undefined) {
         return { ok: false, error: "Choose a stock item: flour, rice, sugar, oil or daal." };
+      }
+
+      if (!isValidQuantity(quantity)) {
+        return { ok: false, error: "Enter the stock quantity as a whole number above 0." };
       }
 
       stock[stockItem] += quantity;
