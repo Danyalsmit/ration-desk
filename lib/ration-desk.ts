@@ -123,6 +123,19 @@ function isValidQuantity(quantity: number): boolean {
   return Number.isInteger(quantity) && quantity > 0;
 }
 
+/** True only when all five saved stock values are whole numbers of 0 or more. */
+function isValidStock(saved: unknown): saved is Record<Item, number> {
+  if (typeof saved !== "object" || saved === null) {
+    return false;
+  }
+
+  const record = saved as Record<string, unknown>;
+  return ITEMS.every((item) => {
+    const value = record[item];
+    return typeof value === "number" && Number.isInteger(value) && value >= 0;
+  });
+}
+
 /** Income per person in whole rupees; a half goes up, so 8,000.5 becomes 8,001. */
 function roundPerPerson(income: number, members: number): number {
   return Math.floor(income / members + 0.5);
@@ -149,7 +162,9 @@ export function createRationDesk(saved?: DeskData): RationDesk {
   const families: Family[] = [];
   const stock: Record<Item, number> = { flour: 0, rice: 0, sugar: 0, oil: 0, daal: 0 };
   const savedRecord =
-    typeof saved === "object" && saved !== null ? (saved as { families?: unknown }) : undefined;
+    typeof saved === "object" && saved !== null
+      ? (saved as { families?: unknown; stock?: unknown })
+      : undefined;
   const savedList =
     savedRecord !== undefined && Array.isArray(savedRecord.families)
       ? savedRecord.families
@@ -206,6 +221,13 @@ export function createRationDesk(saved?: DeskData): RationDesk {
     }
   }
 
+  const savedStock = savedRecord?.stock;
+  if (isValidStock(savedStock)) {
+    for (const item of ITEMS) {
+      stock[item] = savedStock[item];
+    }
+  }
+
   const notBuilt = (): never => {
     throw new Error("Not built yet");
   };
@@ -249,9 +271,9 @@ export function createRationDesk(saved?: DeskData): RationDesk {
       return { ok: true };
     },
     getStock: () => ({ ...stock }),
-    getLowStockItems: notBuilt,
+    getLowStockItems: () => ITEMS.filter((item) => stock[item] < 10),
     distribute: notBuilt,
     getMonthlyReport: notBuilt,
-    getData: () => ({ families }),
+    getData: () => ({ families, stock: { ...stock } }),
   };
 }
