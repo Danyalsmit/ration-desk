@@ -117,6 +117,7 @@ function statusFor(income: number, members: number): Status {
  */
 export function createRationDesk(saved?: DeskData): RationDesk {
   const families: Family[] = [];
+  const stock: Record<Item, number> = { flour: 0, rice: 0, sugar: 0, oil: 0, daal: 0 };
   const savedRecord =
     typeof saved === "object" && saved !== null ? (saved as { families?: unknown }) : undefined;
   const savedList =
@@ -205,7 +206,7 @@ export function createRationDesk(saved?: DeskData): RationDesk {
         status: family.status,
       })),
     addStock: notBuilt,
-    getStock: notBuilt,
+    getStock: () => ({ ...stock }),
     getLowStockItems: notBuilt,
     distribute: notBuilt,
     getMonthlyReport: notBuilt,
