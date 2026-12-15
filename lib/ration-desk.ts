@@ -14,6 +14,31 @@ export const ITEMS = ["flour", "rice", "sugar", "oil", "daal"] as const;
 
 export type Area = (typeof AREAS)[number];
 export type Item = (typeof ITEMS)[number];
+
+/** The unit each stock item is measured in. */
+export const ITEM_UNITS: Record<Item, string> = {
+  flour: "kg",
+  rice: "kg",
+  sugar: "kg",
+  oil: "litres",
+  daal: "kg",
+};
+
+type PackageSize = "small" | "large";
+type Package = { size: PackageSize; items: Record<Item, number> };
+
+/** The Small and Large package sizes from the client brief. */
+const PACKAGES: Record<PackageSize, Record<Item, number>> = {
+  small: { flour: 10, rice: 5, sugar: 2, oil: 2, daal: 2 },
+  large: { flour: 20, rice: 10, sugar: 4, oil: 4, daal: 4 },
+};
+
+/** The package for a family size: 1 to 4 members get Small, 5 or more get Large. */
+export function getPackage(members: number): Package {
+  const size: PackageSize = members <= 4 ? "small" : "large";
+  return { size, items: { ...PACKAGES[size] } };
+}
+
 export type Status = "eligible" | "review" | "not_eligible";
 
 /** What the volunteer types when registering a family. */
@@ -93,6 +118,24 @@ function sameCnic(a: string, b: string): boolean {
   return a === b;
 }
 
+/** True only when a stock quantity is a whole number above 0. */
+function isValidQuantity(quantity: number): boolean {
+  return Number.isInteger(quantity) && quantity > 0;
+}
+
+/** True only when all five saved stock values are whole numbers of 0 or more. */
+function isValidStock(saved: unknown): saved is Record<Item, number> {
+  if (typeof saved !== "object" || saved === null) {
+    return false;
+  }
+
+  const record = saved as Record<string, unknown>;
+  return ITEMS.every((item) => {
+    const value = record[item];
+    return typeof value === "number" && Number.isInteger(value) && value >= 0;
+  });
+}
+
 /** Income per person in whole rupees; a half goes up, so 8,000.5 becomes 8,001. */
 function roundPerPerson(income: number, members: number): number {
   return Math.floor(income / members + 0.5);
@@ -117,8 +160,11 @@ function statusFor(income: number, members: number): Status {
  */
 export function createRationDesk(saved?: DeskData): RationDesk {
   const families: Family[] = [];
+  const stock: Record<Item, number> = { flour: 0, rice: 0, sugar: 0, oil: 0, daal: 0 };
   const savedRecord =
-    typeof saved === "object" && saved !== null ? (saved as { families?: unknown }) : undefined;
+    typeof saved === "object" && saved !== null
+      ? (saved as { families?: unknown; stock?: unknown })
+      : undefined;
   const savedList =
     savedRecord !== undefined && Array.isArray(savedRecord.families)
       ? savedRecord.families
@@ -175,6 +221,13 @@ export function createRationDesk(saved?: DeskData): RationDesk {
     }
   }
 
+  const savedStock = savedRecord?.stock;
+  if (isValidStock(savedStock)) {
+    for (const item of ITEMS) {
+      stock[item] = savedStock[item];
+    }
+  }
+
   const notBuilt = (): never => {
     throw new Error("Not built yet");
   };
@@ -204,11 +257,23 @@ export function createRationDesk(saved?: DeskData): RationDesk {
         area: family.area,
         status: family.status,
       })),
-    addStock: notBuilt,
-    getStock: notBuilt,
-    getLowStockItems: notBuilt,
+    addStock: (item, quantity) => {
+      const stockItem = ITEMS.find((known) => known === item);
+      if (stockItem === undefined) {
+        return { ok: false, error: "Choose a stock item: flour, rice, sugar, oil or daal." };
+      }
+
+      if (!isValidQuantity(quantity)) {
+        return { ok: false, error: "Enter the stock quantity as a whole number above 0." };
+      }
+
+      stock[stockItem] += quantity;
+      return { ok: true };
+    },
+    getStock: () => ({ ...stock }),
+    getLowStockItems: () => ITEMS.filter((item) => stock[item] < 10),
     distribute: notBuilt,
     getMonthlyReport: notBuilt,
-    getData: () => ({ families }),
+    getData: () => ({ families, stock: { ...stock } }),
   };
 }
