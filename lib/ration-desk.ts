@@ -162,6 +162,39 @@ function isValidStock(saved: unknown): saved is Record<Item, number> {
   });
 }
 
+/** True only when every saved ration has the fields and package quantities we expect. */
+function isValidRations(saved: unknown): saved is Ration[] {
+  if (!Array.isArray(saved)) {
+    return false;
+  }
+
+  return saved.every((item) => {
+    if (typeof item !== "object" || item === null) {
+      return false;
+    }
+
+    const row = item as Record<string, unknown>;
+    if (
+      typeof row.cnic !== "string" ||
+      typeof row.date !== "string" ||
+      typeof row.slip !== "string" ||
+      !/^R-\d{4,}$/.test(row.slip) ||
+      Number(row.slip.slice(2)) < 1 ||
+      (row.size !== "small" && row.size !== "large") ||
+      typeof row.package !== "object" ||
+      row.package === null
+    ) {
+      return false;
+    }
+
+    const rationPackage = row.package as Record<string, unknown>;
+    return ITEMS.every((rationItem) => {
+      const value = rationPackage[rationItem];
+      return typeof value === "number" && Number.isInteger(value) && value > 0;
+    });
+  });
+}
+
 /** Income per person in whole rupees; a half goes up, so 8,000.5 becomes 8,001. */
 function roundPerPerson(income: number, members: number): number {
   return Math.floor(income / members + 0.5);
@@ -191,7 +224,7 @@ export function createRationDesk(saved?: DeskData): RationDesk {
   let lastSlip = 0;
   const savedRecord =
     typeof saved === "object" && saved !== null
-      ? (saved as { families?: unknown; stock?: unknown })
+      ? (saved as { families?: unknown; stock?: unknown; rations?: unknown; lastSlip?: unknown })
       : undefined;
   const savedList =
     savedRecord !== undefined && Array.isArray(savedRecord.families)
@@ -254,6 +287,28 @@ export function createRationDesk(saved?: DeskData): RationDesk {
     for (const item of ITEMS) {
       stock[item] = savedStock[item];
     }
+  }
+
+  const savedRations = savedRecord?.rations;
+  const savedLastSlip = savedRecord?.lastSlip;
+  if (
+    isValidRations(savedRations) &&
+    typeof savedLastSlip === "number" &&
+    Number.isInteger(savedLastSlip) &&
+    savedLastSlip >= 0
+  ) {
+    rations.push(
+      ...savedRations.map((ration) => ({
+        ...ration,
+        package: { ...ration.package },
+      })),
+    );
+
+    const highestSlip = savedRations.reduce(
+      (highest, ration) => Math.max(highest, Number(ration.slip.slice(2))),
+      0,
+    );
+    lastSlip = Math.max(savedLastSlip, highestSlip);
   }
 
   const notBuilt = (): never => {
@@ -337,6 +392,14 @@ export function createRationDesk(saved?: DeskData): RationDesk {
       return { ok: true, slip, package: { ...rationPackage.items } };
     },
     getMonthlyReport: notBuilt,
-    getData: () => ({ families, stock: { ...stock } }),
+    getData: () => ({
+      families,
+      stock: { ...stock },
+      rations: rations.map((ration) => ({
+        ...ration,
+        package: { ...ration.package },
+      })),
+      lastSlip,
+    }),
   };
 }
