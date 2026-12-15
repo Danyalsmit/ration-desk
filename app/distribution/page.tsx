@@ -137,6 +137,8 @@ export default function DistributionPage() {
         <a href="/families">Families</a>
         {" | "}
         <a href="/stocks">Stock</a>
+        {" | "}
+        <a href="/report">Report</a>
       </nav>
 
       <section>
