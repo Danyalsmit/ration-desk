@@ -104,6 +104,8 @@ export default function StocksPage() {
         <a href="/stocks">Stock</a>
         {" | "}
         <a href="/distribution">Distribution</a>
+        {" | "}
+        <a href="/report">Report</a>
       </nav>
 
       <section>

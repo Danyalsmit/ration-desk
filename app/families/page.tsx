@@ -109,6 +109,8 @@ export default function FamiliesPage() {
         <a href="#register">Register family</a>
         {" | "}
         <a href="#family-list">Family list</a>
+        {" | "}
+        <a href="/report">Report</a>
       </nav>
 
       <form id="register" onSubmit={handleSubmit}>

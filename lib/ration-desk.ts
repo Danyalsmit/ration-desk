@@ -92,6 +92,37 @@ export function maskCnic(cnic: string): string {
   return `${cnic.slice(0, 5)}-*******-${cnic.slice(-1)}`;
 }
 
+/** One CSV field, quoted in the standard way when it has a comma, quote or line break. */
+function csvField(value: string | number): string {
+  const text = String(value);
+  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+/**
+ * The monthly report as CSV text, with no header row.
+ * `families` supplies the name for each not-served CNIC; the CNIC is masked here.
+ */
+export function monthlyReportCsv(
+  month: string,
+  report: MonthlyReport,
+  families: { cnic: string; name: string }[],
+): string {
+  const nameByCnic = new Map<string, string>();
+  for (const family of families) {
+    nameByCnic.set(family.cnic, family.name);
+  }
+
+  const rows: (string | number)[][] = [
+    ["Report", "Month", month],
+    ["Summary", "Families served", report.familiesServed],
+    ...AREAS.map((area) => ["Area", area, report.byArea[area]]),
+    ...ITEMS.map((item) => ["Stock used", `${item} ${ITEM_UNITS[item]}`, report.stockUsed[item]]),
+    ...report.notServed.map((cnic) => ["Not served", nameByCnic.get(cnic) ?? "", maskCnic(cnic)]),
+  ];
+
+  return rows.map((row) => row.map(csvField).join(",")).join("\r\n");
+}
+
 /** Checks the six input fields. Returns one error message, or nothing when all are valid. */
 function validateInput(input: FamilyInput): string | undefined {
   if (input.name.trim() === "") {
@@ -311,10 +342,6 @@ export function createRationDesk(saved?: DeskData): RationDesk {
     lastSlip = Math.max(savedLastSlip, highestSlip);
   }
 
-  const notBuilt = (): never => {
-    throw new Error("Not built yet");
-  };
-
   return {
     registerFamily: (input) => {
       const error = validateInput(input);
@@ -391,7 +418,41 @@ export function createRationDesk(saved?: DeskData): RationDesk {
 
       return { ok: true, slip, package: { ...rationPackage.items } };
     },
-    getMonthlyReport: notBuilt,
+    getMonthlyReport: (month) => {
+      const byArea: Record<Area, number> = {
+        "Naya Nazimabad": 0,
+        Orangi: 0,
+        Korangi: 0,
+        Lyari: 0,
+        Malir: 0,
+      };
+      const stockUsed: Record<Item, number> = { flour: 0, rice: 0, sugar: 0, oil: 0, daal: 0 };
+      const monthRations = rations.filter((ration) => monthOf(ration.date) === month);
+
+      for (const ration of monthRations) {
+        const family = families.find((known) => sameCnic(known.cnic, ration.cnic));
+        const area = family === undefined ? undefined : AREAS.find((known) => known === family.area);
+        if (area !== undefined) {
+          byArea[area] += 1;
+        }
+
+        for (const item of ITEMS) {
+          stockUsed[item] += ration.package[item];
+        }
+      }
+
+      const servedCnic = new Set(monthRations.map((ration) => ration.cnic));
+      const notServed = families
+        .filter((family) => family.status === "eligible" && !servedCnic.has(family.cnic))
+        .map((family) => family.cnic);
+
+      return {
+        familiesServed: monthRations.length,
+        byArea,
+        stockUsed,
+        notServed,
+      };
+    },
     getData: () => ({
       families,
       stock: { ...stock },
