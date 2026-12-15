@@ -24,6 +24,21 @@ export const ITEM_UNITS: Record<Item, string> = {
   daal: "kg",
 };
 
+type PackageSize = "small" | "large";
+type Package = { size: PackageSize; items: Record<Item, number> };
+
+/** The Small and Large package sizes from the client brief. */
+const PACKAGES: Record<PackageSize, Record<Item, number>> = {
+  small: { flour: 10, rice: 5, sugar: 2, oil: 2, daal: 2 },
+  large: { flour: 20, rice: 10, sugar: 4, oil: 4, daal: 4 },
+};
+
+/** The package for a family size: 1 to 4 members get Small, 5 or more get Large. */
+export function getPackage(members: number): Package {
+  const size: PackageSize = members <= 4 ? "small" : "large";
+  return { size, items: { ...PACKAGES[size] } };
+}
+
 export type Status = "eligible" | "review" | "not_eligible";
 
 /** What the volunteer types when registering a family. */
