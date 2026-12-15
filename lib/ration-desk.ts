@@ -311,10 +311,6 @@ export function createRationDesk(saved?: DeskData): RationDesk {
     lastSlip = Math.max(savedLastSlip, highestSlip);
   }
 
-  const notBuilt = (): never => {
-    throw new Error("Not built yet");
-  };
-
   return {
     registerFamily: (input) => {
       const error = validateInput(input);
@@ -391,7 +387,41 @@ export function createRationDesk(saved?: DeskData): RationDesk {
 
       return { ok: true, slip, package: { ...rationPackage.items } };
     },
-    getMonthlyReport: notBuilt,
+    getMonthlyReport: (month) => {
+      const byArea: Record<Area, number> = {
+        "Naya Nazimabad": 0,
+        Orangi: 0,
+        Korangi: 0,
+        Lyari: 0,
+        Malir: 0,
+      };
+      const stockUsed: Record<Item, number> = { flour: 0, rice: 0, sugar: 0, oil: 0, daal: 0 };
+      const monthRations = rations.filter((ration) => monthOf(ration.date) === month);
+
+      for (const ration of monthRations) {
+        const family = families.find((known) => sameCnic(known.cnic, ration.cnic));
+        const area = family === undefined ? undefined : AREAS.find((known) => known === family.area);
+        if (area !== undefined) {
+          byArea[area] += 1;
+        }
+
+        for (const item of ITEMS) {
+          stockUsed[item] += ration.package[item];
+        }
+      }
+
+      const servedCnic = new Set(monthRations.map((ration) => ration.cnic));
+      const notServed = families
+        .filter((family) => family.status === "eligible" && !servedCnic.has(family.cnic))
+        .map((family) => family.cnic);
+
+      return {
+        familiesServed: monthRations.length,
+        byArea,
+        stockUsed,
+        notServed,
+      };
+    },
     getData: () => ({
       families,
       stock: { ...stock },
