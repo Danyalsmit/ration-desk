@@ -1,7 +1,7 @@
 # Spec: Distribution Day
  
 - Feature: 03 Distribution Day
-- Status: Draft
+- Status: Done
  
 ## 1. Goal
  
