@@ -215,7 +215,15 @@ export function createRationDesk(saved?: DeskData): RationDesk {
         area: family.area,
         status: family.status,
       })),
-    addStock: notBuilt,
+    addStock: (item, quantity) => {
+      const stockItem = ITEMS.find((known) => known === item);
+      if (stockItem === undefined) {
+        return { ok: false, error: "Choose a stock item: flour, rice, sugar, oil or daal." };
+      }
+
+      stock[stockItem] += quantity;
+      return { ok: true };
+    },
     getStock: () => ({ ...stock }),
     getLowStockItems: notBuilt,
     distribute: notBuilt,
