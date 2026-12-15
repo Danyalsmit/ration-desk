@@ -1,7 +1,7 @@
 # Spec: Monthly Report
 
 - Feature: 04 Monthly Report
-- Status: Draft
+- Status: Done
 
 ## 1. Goal
 
