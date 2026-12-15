@@ -1,7 +1,7 @@
 # Spec: Stock
 
 - Feature: 02 Stock
-- Status: Draft
+- Status: Done
 
 ## 1. Goal
 
